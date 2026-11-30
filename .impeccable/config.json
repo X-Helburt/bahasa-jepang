@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "style.css"
+        ],
+        "createdAt": "2026-11-30T13:00:29.715Z",
+        "reason": "user confirmed: requested green and red glow borders for quiz answers"
+      }
+    ]
+  }
+}

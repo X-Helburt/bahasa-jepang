@@ -34,6 +34,8 @@ const views = ["modeScreen", "soundSetupScreen", "writingSetupScreen", "writingP
 let currentType = "hiragana";
 let selectedGroups = new Set(Object.keys(GROUP_LABELS));
 let writingType = "hiragana";
+let writingChecked = 0;
+let writingCorrect = 0;
 let quizPool = [];
 let currentQuestion = null;
 let score = 0;
@@ -189,7 +191,7 @@ function timeUp() {
   streak = 0;
   totalTimeSpent += QUESTION_TIME_LIMIT;
   markAnswerButtons(null);
-  $("speedTagWrap").textContent = "Waktu habis";
+  $("speedTagWrap").textContent = `Waktu habis · Jawaban benar: ${currentQuestion[1]}`;
   updateStatsDisplay();
   scheduleNextStep();
 }
@@ -213,7 +215,7 @@ function selectAnswer(button) {
   }
   markAnswerButtons(button);
   const speed = elapsed < 2000 ? "Kilat" : elapsed < 4000 ? "Cepat" : elapsed < 6000 ? "Sedang" : "Santai";
-  $("speedTagWrap").textContent = `${isCorrect ? "Benar" : "Belum tepat"} · ${speed}`;
+  $("speedTagWrap").textContent = isCorrect ? `${speed} · Benar` : `${speed} · Belum tepat · Jawaban benar: ${currentQuestion[1]}`;
   updateStatsDisplay();
   scheduleNextStep();
 }
@@ -258,12 +260,63 @@ function goHome() { showView("modeScreen"); }
 
 function openWritingPractice() {
   writingType = document.querySelector('input[name="writingType"]:checked').value;
-  $("writingTypeDescription").textContent = writingType === "hiragana" ? "Jenis latihan: Hiragana saja" : "Jenis latihan: Hiragana, Katakana, dan Kanji";
-  $("romajiInput").value = "";
+  $("writingTypeDescription").textContent = writingType === "hiragana"
+    ? "Jenis latihan: Hiragana saja"
+    : "Jenis latihan: Hiragana dan Katakana. Kanji otomatis tidak tersedia.";
+  $("katakanaResultRow").hidden = writingType !== "mixed";
+  $("katakanaResultRow").classList.toggle("is-hidden", writingType !== "mixed");
   $("hintPanel").hidden = true;
   $("hintPanel").classList.add("is-hidden");
   $("hintToggleBtn").setAttribute("aria-expanded", "false");
   showView("writingPracticeScreen");
+  updateLocalWritingPreview();
+}
+
+function updateLocalWritingPreview() {
+  const romaji = $("romajiInput").value.slice(0, 240);
+  $("romajiOutput").textContent = romaji || "—";
+  $("writingCheckBtn").disabled = !romaji.trim();
+  $("kanjiOutput").textContent = "Konversi Kanji otomatis tidak tersedia.";
+
+  if (!romaji.trim()) {
+    $("hiraganaOutput").textContent = "—";
+    $("katakanaOutput").textContent = "—";
+    $("writingNotice").textContent = "Ketik kalimat Romaji untuk melihat Hiragana secara langsung.";
+    $("writingNotice").className = "";
+    return;
+  }
+
+  try {
+    const converted = JapaneseWriting.convertRomaji(romaji);
+    $("hiraganaOutput").textContent = converted.hiragana || "—";
+    $("katakanaOutput").textContent = converted.katakana || "—";
+    $("writingNotice").textContent = converted.isIncomplete
+      ? "Teruskan mengetik; bagian akhir masih berupa Romaji."
+      : "Konversi kana berjalan secara lokal di perangkat ini.";
+    $("writingNotice").className = converted.isIncomplete ? "writing-status is-pending" : "writing-status";
+  } catch {
+    $("hiraganaOutput").textContent = "Konverter lokal belum siap.";
+    $("katakanaOutput").textContent = "Konverter lokal belum siap.";
+    $("writingNotice").textContent = "Jalankan npm install di folder proyek untuk memasang WanaKana.";
+    $("writingNotice").className = "writing-status is-error";
+    $("writingCheckBtn").disabled = true;
+  }
+}
+
+function checkWritingAnswer() {
+  const converted = JapaneseWriting.convertRomaji($("romajiInput").value);
+  const expected = "わたしはにほんごをべんきょうしています";
+  const isCorrect = JapaneseWriting.normalizeJapaneseAnswer(converted.hiragana) === expected;
+  writingChecked += 1;
+  if (isCorrect) writingCorrect += 1;
+
+  $("writingChecked").textContent = String(writingChecked);
+  $("writingCorrect").textContent = String(writingCorrect);
+  $("writingAccuracy").textContent = `${Math.round((writingCorrect / writingChecked) * 100)}%`;
+  $("writingNotice").textContent = isCorrect
+    ? "Benar. Hiragana kalimatmu cocok dengan jawaban latihan."
+    : "Belum cocok. Periksa Romaji atau buka petunjuk untuk melihat contoh jawaban.";
+  $("writingNotice").className = isCorrect ? "writing-status is-success" : "writing-status is-error";
 }
 
 function bindEvents() {
@@ -278,6 +331,8 @@ function bindEvents() {
   $("restartBtn").addEventListener("click", startQuiz);
   $("startQuizBtn").addEventListener("click", startQuiz);
   $("startWritingBtn").addEventListener("click", openWritingPractice);
+  $("romajiInput").addEventListener("input", updateLocalWritingPreview);
+  $("writingCheckBtn").addEventListener("click", checkWritingAnswer);
   $("selectAllBtn").addEventListener("click", () => { selectedGroups = new Set(Object.keys(GROUP_LABELS)); renderGroupList(); });
   $("clearAllBtn").addEventListener("click", () => { selectedGroups.clear(); renderGroupList(); });
   document.querySelectorAll(".type-btn").forEach((button) => button.addEventListener("click", () => selectType(button.dataset.type)));
@@ -296,3 +351,4 @@ function bindEvents() {
 
 bindEvents();
 renderGroupList();
+
