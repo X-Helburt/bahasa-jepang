@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#e0e5ec" />
+    <meta name="description" content="Latihan Hiragana, Katakana, dan menulis kalimat Jepang." />
+    <title>Belajar Bahasa Jepang</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="site-header">
+        <a class="brand" href="#beranda" id="brandHome" aria-label="Kembali ke pemilihan mode">
+          <span class="brand-mark" aria-hidden="true">あ</span>
+          <span>Kana<span class="brand-accent">Room</span></span>
+        </a>
+        <span class="header-note">Ruang latihan bahasa Jepang</span>
+      </header>
+
+      <section class="view mode-view" id="modeScreen" aria-labelledby="modeTitle">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> BELAJAR SESUAI RITMEMU</div>
+        <h1 id="modeTitle">Mulai dari yang ingin kamu kuasai.</h1>
+        <p class="intro">Pilih latihan singkat untuk mengenal kana atau mulai menyusun kalimat Jepang.</p>
+        <div class="mode-grid">
+          <button class="mode-card" id="soundModeBtn" type="button">
+            <span class="mode-icon" aria-hidden="true">音</span>
+            <span class="mode-card-copy">
+              <span class="mode-kicker">LATIHAN 01</span>
+              <strong>Tebak Bunyi</strong>
+              <span>Kenali Hiragana dan Katakana lewat kuis pilihan ganda.</span>
+            </span>
+            <span class="card-arrow" aria-hidden="true">→</span>
+          </button>
+          <button class="mode-card" id="writingModeBtn" type="button">
+            <span class="mode-icon mode-icon-writing" aria-hidden="true">文</span>
+            <span class="mode-card-copy">
+              <span class="mode-kicker">LATIHAN 02</span>
+              <strong>Menulis Kalimat</strong>
+              <span>Berlatih mengetik kalimat Jepang menggunakan Romaji.</span>
+            </span>
+            <span class="card-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+        <p class="home-footnote">Latihan kecil yang rutin membantu ingatan tumbuh.</p>
+      </section>
+
+      <section class="view panel-view is-hidden" id="soundSetupScreen" aria-labelledby="soundSetupTitle" hidden>
+        <button class="text-back" id="soundSetupBack" type="button">← <span>Pilih mode</span></button>
+        <div class="panel-heading">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> TEBAK BUNYI</div>
+          <h1 id="soundSetupTitle">Atur latihanmu.</h1>
+          <p class="intro">Pilih jenis huruf dan kelompok yang ingin kamu latih.</p>
+        </div>
+        <div class="form-section">
+          <h2 class="section-label">Jenis huruf</h2>
+          <div class="type-choice" role="group" aria-label="Pilih jenis huruf">
+            <button class="type-btn is-selected" data-type="hiragana" type="button" aria-pressed="true">あ <span>Hiragana</span></button>
+            <button class="type-btn" data-type="katakana" type="button" aria-pressed="false">ア <span>Katakana</span></button>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="section-label-row"><h2 class="section-label">Kelompok huruf</h2><span class="selection-count" id="selectionCount">10 dipilih</span></div>
+          <div class="groups" id="groupList" aria-label="Kelompok huruf kana"></div>
+          <div class="quick-row">
+            <button class="quiet-btn" id="selectAllBtn" type="button">Pilih semua</button>
+            <button class="quiet-btn" id="clearAllBtn" type="button">Kosongkan</button>
+          </div>
+        </div>
+        <div class="panel-actions">
+          <p class="helper-text">Satu sesi berisi 15 soal.</p>
+          <button class="primary-btn" id="startQuizBtn" type="button">Mulai latihan <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+
+      <section class="view panel-view is-hidden" id="writingSetupScreen" aria-labelledby="writingSetupTitle" hidden>
+        <button class="text-back" id="writingSetupBack" type="button">← <span>Pilih mode</span></button>
+        <div class="panel-heading">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> MENULIS KALIMAT</div>
+          <h1 id="writingSetupTitle">Pilih jenis latihan.</h1>
+          <p class="intro">Hiragana selalu digunakan. Kamu bisa menambahkan Katakana dan Kanji sebagai satu mode campuran.</p>
+        </div>
+        <div class="writing-options" role="radiogroup" aria-label="Jenis latihan menulis">
+          <label class="writing-option is-selected" id="writingHiraganaOption">
+            <input type="radio" name="writingType" value="hiragana" checked />
+            <span class="radio-mark" aria-hidden="true"></span>
+            <span><strong>Hiragana saja</strong><small>Fokus berlatih kalimat dengan Hiragana.</small></span>
+          </label>
+          <label class="writing-option" id="writingMixedOption">
+            <input type="radio" name="writingType" value="mixed" />
+            <span class="radio-mark" aria-hidden="true"></span>
+            <span><strong>Campuran</strong><small>Hiragana, Katakana, dan Kanji bersama.</small></span>
+          </label>
+        </div>
+        <div class="info-note"><span aria-hidden="true">i</span><p>Latihan dan konversi Romaji ke tulisan Jepang sedang disiapkan. Mode ini akan menampilkan kerangka latihan.</p></div>
+        <div class="panel-actions">
+          <p class="helper-text">Jenis latihan bisa diubah kapan saja.</p>
+          <button class="primary-btn" id="startWritingBtn" type="button">Buka latihan <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+
+      <section class="view panel-view is-hidden" id="writingPracticeScreen" aria-labelledby="writingPracticeTitle" hidden>
+        <button class="text-back" id="writingPracticeBack" type="button">← <span>Pengaturan latihan</span></button>
+        <div class="panel-heading">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> MENULIS KALIMAT</div>
+          <h1 id="writingPracticeTitle">Ruang latihanmu.</h1>
+          <p class="intro" id="writingTypeDescription">Hiragana saja</p>
+        </div>
+        <div class="practice-card">
+          <div class="section-label-row"><h2 class="section-label">Kalimat Jepang</h2><span class="coming-tag">SEGERA</span></div>
+          <p class="sentence-placeholder">Bank kalimat akan ditambahkan pada tahap berikutnya.</p>
+          <label class="input-label" for="romajiInput">Tulis dalam Romaji</label>
+          <textarea id="romajiInput" rows="3" placeholder="Contoh: watashi wa ..." disabled aria-describedby="writingNotice"></textarea>
+          <button class="hint-btn" id="hintToggleBtn" type="button" aria-expanded="false" aria-controls="hintPanel">Tampilkan petunjuk <span aria-hidden="true">＋</span></button>
+          <div class="hint-panel is-hidden" id="hintPanel" hidden>
+            <p>Arti bahasa Indonesia dan Romaji akan muncul di sini setelah latihan tersedia.</p>
+          </div>
+        </div>
+        <div class="result-card" id="writingResult" aria-live="polite">
+          <div><span class="result-dot"></span><strong>Hasil dan statistik</strong></div>
+          <p id="writingNotice">Pemeriksaan jawaban dan statistik akan tersedia setelah sistem konversi disiapkan.</p>
+          <div class="mini-stats"><span>Soal <b>—</b></span><span>Benar <b>—</b></span><span>Akurasi <b>—</b></span></div>
+        </div>
+        <div class="panel-actions"><p class="helper-text">Kalimat dapat memuat beberapa penulisan Kanji.</p><button class="primary-btn" id="writingCheckBtn" type="button" disabled>Periksa jawaban</button></div>
+      </section>
+
+      <section class="view quiz-view is-hidden" id="quizScreen" aria-labelledby="quizTitle" hidden>
+        <button class="text-back" id="quizBackBtn" type="button">← <span>Pengaturan</span></button>
+        <div class="quiz-heading"><div><div class="eyebrow"><span class="eyebrow-dot"></span> TEBAK BUNYI</div><h1 id="quizTitle">Apa bunyinya?</h1></div><span class="question-count" id="quizProgress">1 / 15</span></div>
+        <div class="quiz-stats" aria-label="Statistik sesi">
+          <div><span>Skor</span><strong id="scoreVal">0</strong></div><div><span>Streak</span><strong id="streakVal">0</strong></div><div><span>Akurasi</span><strong id="accVal">0%</strong></div>
+        </div>
+        <div class="timer-track" role="progressbar" aria-label="Waktu tersisa" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div class="timer-bar" id="timerBar"></div></div>
+        <div class="question-card"><p class="question-hint" id="quizTypeLabel">Hiragana</p><div class="kana-display" id="kanaChar" aria-live="polite">あ</div><div class="speed-tag-wrap" id="speedTagWrap" aria-live="polite"></div></div>
+        <div class="answers" id="answersWrap" aria-label="Pilihan jawaban"></div>
+      </section>
+
+      <section class="view panel-view is-hidden" id="summaryScreen" aria-labelledby="summaryTitle" hidden>
+        <div class="summary-icon" aria-hidden="true">✓</div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span> SELESAI</div>
+        <h1 id="summaryTitle">Latihan selesai.</h1>
+        <p class="intro">Lihat hasil sesi ini, lalu lanjutkan latihanmu.</p>
+        <div class="summary-score"><span>Skor akhir</span><strong id="sumScore">0</strong></div>
+        <div class="summary-grid"><div><span>Total soal</span><strong id="sumTotal">15</strong></div><div><span>Jawaban benar</span><strong id="sumCorrect">0</strong></div><div><span>Akurasi</span><strong id="sumAcc">0%</strong></div><div><span>Rata-rata waktu</span><strong id="sumAvgTime">0 dtk</strong></div><div class="summary-wide"><span>Streak terbaik</span><strong id="sumBestStreak">0</strong></div></div>
+        <div class="panel-actions summary-actions"><button class="quiet-btn" id="summaryHomeBtn" type="button">Pilih mode</button><button class="primary-btn" id="restartBtn" type="button">Latihan lagi <span aria-hidden="true">↻</span></button></div>
+      </section>
+
+      <footer class="site-footer"><span>かな • ことば • 毎日</span><span>Belajar sedikit demi sedikit.</span></footer>
+    </main>
+  </body>
+</html>

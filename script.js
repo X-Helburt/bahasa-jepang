@@ -1,0 +1,298 @@
+/* ================= DATA KANA ================= */
+const KANA_DATA = {
+  hiragana: {
+    vokal: [["あ", "a"], ["い", "i"], ["う", "u"], ["え", "e"], ["お", "o"]],
+    ka: [["か", "ka"], ["き", "ki"], ["く", "ku"], ["け", "ke"], ["こ", "ko"]],
+    sa: [["さ", "sa"], ["し", "shi"], ["す", "su"], ["せ", "se"], ["そ", "so"]],
+    ta: [["た", "ta"], ["ち", "chi"], ["つ", "tsu"], ["て", "te"], ["と", "to"]],
+    na: [["な", "na"], ["に", "ni"], ["ぬ", "nu"], ["ね", "ne"], ["の", "no"]],
+    ha: [["は", "ha"], ["ひ", "hi"], ["ふ", "fu"], ["へ", "he"], ["ほ", "ho"]],
+    ma: [["ま", "ma"], ["み", "mi"], ["む", "mu"], ["め", "me"], ["も", "mo"]],
+    ya: [["や", "ya"], ["ゆ", "yu"], ["よ", "yo"]],
+    ra: [["ら", "ra"], ["り", "ri"], ["る", "ru"], ["れ", "re"], ["ろ", "ro"]],
+    wa: [["わ", "wa"], ["を", "wo"], ["ん", "n"]],
+  },
+  katakana: {
+    vokal: [["ア", "a"], ["イ", "i"], ["ウ", "u"], ["エ", "e"], ["オ", "o"]],
+    ka: [["カ", "ka"], ["キ", "ki"], ["ク", "ku"], ["ケ", "ke"], ["コ", "ko"]],
+    sa: [["サ", "sa"], ["シ", "shi"], ["ス", "su"], ["セ", "se"], ["ソ", "so"]],
+    ta: [["タ", "ta"], ["チ", "chi"], ["ツ", "tsu"], ["テ", "te"], ["ト", "to"]],
+    na: [["ナ", "na"], ["ニ", "ni"], ["ヌ", "nu"], ["ネ", "ne"], ["ノ", "no"]],
+    ha: [["ハ", "ha"], ["ヒ", "hi"], ["フ", "fu"], ["ヘ", "he"], ["ホ", "ho"]],
+    ma: [["マ", "ma"], ["ミ", "mi"], ["ム", "mu"], ["メ", "me"], ["モ", "mo"]],
+    ya: [["ヤ", "ya"], ["ユ", "yu"], ["ヨ", "yo"]],
+    ra: [["ラ", "ra"], ["リ", "ri"], ["ル", "ru"], ["レ", "re"], ["ロ", "ro"]],
+    wa: [["ワ", "wa"], ["ヲ", "wo"], ["ン", "n"]],
+  },
+};
+
+const GROUP_LABELS = { vokal: "a - o", ka: "ka - ko", sa: "sa - so", ta: "ta - to", na: "na - no", ha: "ha - ho", ma: "ma - mo", ya: "ya - yo", ra: "ra - ro", wa: "wa - n" };
+const QUESTIONS_PER_ROUND = 15;
+const QUESTION_TIME_LIMIT = 8000;
+const views = ["modeScreen", "soundSetupScreen", "writingSetupScreen", "writingPracticeScreen", "quizScreen", "summaryScreen"];
+
+let currentType = "hiragana";
+let selectedGroups = new Set(Object.keys(GROUP_LABELS));
+let writingType = "hiragana";
+let quizPool = [];
+let currentQuestion = null;
+let score = 0;
+let streak = 0;
+let bestStreak = 0;
+let totalAnswered = 0;
+let totalCorrect = 0;
+let totalTimeSpent = 0;
+let questionStartTime = 0;
+let timerInterval = null;
+let transitionTimeout = null;
+let answerLocked = false;
+
+const $ = (id) => document.getElementById(id);
+
+function clearQuizTimers() {
+  window.clearInterval(timerInterval);
+  window.clearTimeout(transitionTimeout);
+  timerInterval = null;
+  transitionTimeout = null;
+}
+
+function showView(viewId) {
+  clearQuizTimers();
+  views.forEach((id) => {
+    const view = $(id);
+    const isCurrent = id === viewId;
+    view.hidden = !isCurrent;
+    view.classList.toggle("is-hidden", !isCurrent);
+  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderGroupList() {
+  const wrap = $("groupList");
+  wrap.replaceChildren();
+  Object.entries(GROUP_LABELS).forEach(([key, label]) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `group-btn${selectedGroups.has(key) ? " is-selected" : ""}`;
+    button.textContent = label;
+    button.setAttribute("aria-pressed", String(selectedGroups.has(key)));
+    button.addEventListener("click", () => {
+      if (selectedGroups.has(key)) selectedGroups.delete(key);
+      else selectedGroups.add(key);
+      renderGroupList();
+    });
+    wrap.append(button);
+  });
+  $("selectionCount").textContent = `${selectedGroups.size} dipilih`;
+  $("startQuizBtn").disabled = selectedGroups.size === 0;
+}
+
+function selectType(type) {
+  currentType = type;
+  document.querySelectorAll(".type-btn").forEach((button) => {
+    const selected = button.dataset.type === type;
+    button.classList.toggle("is-selected", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+}
+
+function buildPool() {
+  return [...selectedGroups].flatMap((key) => KANA_DATA[currentType][key]);
+}
+
+function startQuiz() {
+  quizPool = buildPool();
+  if (quizPool.length < 4) {
+    window.alert("Pilih kelompok huruf dengan total minimal 4 karakter.");
+    return;
+  }
+  clearQuizTimers();
+  score = 0;
+  streak = 0;
+  bestStreak = 0;
+  totalAnswered = 0;
+  totalCorrect = 0;
+  totalTimeSpent = 0;
+  answerLocked = false;
+  $("quizTypeLabel").textContent = currentType === "hiragana" ? "Hiragana" : "Katakana";
+  showView("quizScreen");
+  nextQuestion();
+}
+
+function nextQuestion() {
+  if (totalAnswered >= QUESTIONS_PER_ROUND) {
+    showSummary();
+    return;
+  }
+  answerLocked = false;
+  totalAnswered += 1;
+  $("quizProgress").textContent = `${totalAnswered} / ${QUESTIONS_PER_ROUND}`;
+  $("speedTagWrap").textContent = "";
+
+  const correctIndex = Math.floor(Math.random() * quizPool.length);
+  currentQuestion = quizPool[correctIndex];
+  const options = [currentQuestion];
+  const usedIndices = new Set([correctIndex]);
+  while (options.length < 4 && options.length < quizPool.length) {
+    const index = Math.floor(Math.random() * quizPool.length);
+    if (!usedIndices.has(index)) {
+      usedIndices.add(index);
+      options.push(quizPool[index]);
+    }
+  }
+  shuffle(options);
+
+  $("kanaChar").textContent = currentQuestion[0];
+  const answers = $("answersWrap");
+  answers.replaceChildren();
+  options.forEach((option) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "answer-btn";
+    button.textContent = option[1];
+    button.dataset.correct = String(option === currentQuestion);
+    button.addEventListener("click", () => selectAnswer(button));
+    answers.append(button);
+  });
+  updateStatsDisplay();
+  startTimer();
+}
+
+function shuffle(items) {
+  for (let index = items.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [items[index], items[swapIndex]] = [items[swapIndex], items[index]];
+  }
+}
+
+function startTimer() {
+  questionStartTime = Date.now();
+  const bar = $("timerBar");
+  const progress = bar.parentElement;
+  bar.style.width = "100%";
+  progress.setAttribute("aria-valuenow", "100");
+  window.clearInterval(timerInterval);
+  timerInterval = window.setInterval(() => {
+    const elapsed = Date.now() - questionStartTime;
+    const percent = Math.max(0, 100 - (elapsed / QUESTION_TIME_LIMIT) * 100);
+    bar.style.width = `${percent}%`;
+    progress.setAttribute("aria-valuenow", String(Math.round(percent)));
+    if (elapsed >= QUESTION_TIME_LIMIT) timeUp();
+  }, 50);
+}
+
+function timeUp() {
+  if (answerLocked) return;
+  answerLocked = true;
+  window.clearInterval(timerInterval);
+  timerInterval = null;
+  streak = 0;
+  totalTimeSpent += QUESTION_TIME_LIMIT;
+  markAnswerButtons(null);
+  $("speedTagWrap").textContent = "Waktu habis";
+  updateStatsDisplay();
+  scheduleNextStep();
+}
+
+function selectAnswer(button) {
+  if (answerLocked) return;
+  answerLocked = true;
+  window.clearInterval(timerInterval);
+  timerInterval = null;
+  const elapsed = Math.min(Date.now() - questionStartTime, QUESTION_TIME_LIMIT);
+  totalTimeSpent += elapsed;
+  const isCorrect = button.dataset.correct === "true";
+  if (isCorrect) {
+    totalCorrect += 1;
+    streak += 1;
+    bestStreak = Math.max(bestStreak, streak);
+    const speedBonus = elapsed < 2000 ? 20 : elapsed < 4000 ? 15 : elapsed < 6000 ? 10 : 5;
+    score += speedBonus + streak;
+  } else {
+    streak = 0;
+  }
+  markAnswerButtons(button);
+  const speed = elapsed < 2000 ? "Kilat" : elapsed < 4000 ? "Cepat" : elapsed < 6000 ? "Sedang" : "Santai";
+  $("speedTagWrap").textContent = `${isCorrect ? "Benar" : "Belum tepat"} · ${speed}`;
+  updateStatsDisplay();
+  scheduleNextStep();
+}
+
+function markAnswerButtons(selectedButton) {
+  document.querySelectorAll(".answer-btn").forEach((button) => {
+    button.disabled = true;
+    if (button.dataset.correct === "true") button.classList.add("is-correct");
+    else if (button === selectedButton) button.classList.add("is-wrong");
+  });
+}
+
+function scheduleNextStep() {
+  window.clearTimeout(transitionTimeout);
+  transitionTimeout = window.setTimeout(finishOrNext, 900);
+}
+
+function updateStatsDisplay() {
+  $("scoreVal").textContent = String(score);
+  $("streakVal").textContent = String(streak);
+  $("accVal").textContent = `${totalAnswered ? Math.round((totalCorrect / totalAnswered) * 100) : 0}%`;
+}
+
+function finishOrNext() {
+  transitionTimeout = null;
+  if (totalAnswered >= QUESTIONS_PER_ROUND) showSummary();
+  else nextQuestion();
+}
+
+function showSummary() {
+  clearQuizTimers();
+  $("sumScore").textContent = String(score);
+  $("sumTotal").textContent = String(totalAnswered);
+  $("sumCorrect").textContent = String(totalCorrect);
+  $("sumAcc").textContent = `${totalAnswered ? Math.round((totalCorrect / totalAnswered) * 100) : 0}%`;
+  $("sumAvgTime").textContent = `${totalAnswered ? (totalTimeSpent / totalAnswered / 1000).toFixed(1) : "0.0"} dtk`;
+  $("sumBestStreak").textContent = String(bestStreak);
+  showView("summaryScreen");
+}
+
+function goHome() { showView("modeScreen"); }
+
+function openWritingPractice() {
+  writingType = document.querySelector('input[name="writingType"]:checked').value;
+  $("writingTypeDescription").textContent = writingType === "hiragana" ? "Jenis latihan: Hiragana saja" : "Jenis latihan: Hiragana, Katakana, dan Kanji";
+  $("romajiInput").value = "";
+  $("hintPanel").hidden = true;
+  $("hintPanel").classList.add("is-hidden");
+  $("hintToggleBtn").setAttribute("aria-expanded", "false");
+  showView("writingPracticeScreen");
+}
+
+function bindEvents() {
+  $("brandHome").addEventListener("click", (event) => { event.preventDefault(); goHome(); });
+  $("soundModeBtn").addEventListener("click", () => showView("soundSetupScreen"));
+  $("writingModeBtn").addEventListener("click", () => showView("writingSetupScreen"));
+  $("soundSetupBack").addEventListener("click", goHome);
+  $("writingSetupBack").addEventListener("click", goHome);
+  $("writingPracticeBack").addEventListener("click", () => showView("writingSetupScreen"));
+  $("quizBackBtn").addEventListener("click", () => showView("soundSetupScreen"));
+  $("summaryHomeBtn").addEventListener("click", goHome);
+  $("restartBtn").addEventListener("click", startQuiz);
+  $("startQuizBtn").addEventListener("click", startQuiz);
+  $("startWritingBtn").addEventListener("click", openWritingPractice);
+  $("selectAllBtn").addEventListener("click", () => { selectedGroups = new Set(Object.keys(GROUP_LABELS)); renderGroupList(); });
+  $("clearAllBtn").addEventListener("click", () => { selectedGroups.clear(); renderGroupList(); });
+  document.querySelectorAll(".type-btn").forEach((button) => button.addEventListener("click", () => selectType(button.dataset.type)));
+  document.querySelectorAll('input[name="writingType"]').forEach((input) => input.addEventListener("change", () => {
+    $("writingHiraganaOption").classList.toggle("is-selected", input.value === "hiragana" && input.checked);
+    $("writingMixedOption").classList.toggle("is-selected", input.value === "mixed" && input.checked);
+  }));
+  $("hintToggleBtn").addEventListener("click", () => {
+    const expanded = $("hintToggleBtn").getAttribute("aria-expanded") === "true";
+    $("hintToggleBtn").setAttribute("aria-expanded", String(!expanded));
+    $("hintToggleBtn").lastElementChild.textContent = expanded ? "＋" : "−";
+    $("hintPanel").hidden = expanded;
+    $("hintPanel").classList.toggle("is-hidden", expanded);
+  });
+}
+
+bindEvents();
+renderGroupList();
