@@ -9,6 +9,8 @@
     <link rel="stylesheet" href="style.css" />
     <script src="node_modules/wanakana/wanakana.min.js" defer></script>
     <script src="writing-converter.js" defer></script>
+    <script src="kanji-dictionary.js" defer></script>
+    <script src="kanji-lookup.js" defer></script>
     <script src="script.js" defer></script>
   </head>
   <body>
@@ -81,7 +83,7 @@
         <div class="panel-heading">
           <div class="eyebrow"><span class="eyebrow-dot"></span> MENULIS KALIMAT</div>
           <h1 id="writingSetupTitle">Pilih jenis latihan.</h1>
-          <p class="intro">Hiragana selalu digunakan. Mode campuran menampilkan Hiragana dan Katakana; konversi Kanji otomatis belum tersedia.</p>
+          <p class="intro">Hiragana selalu digunakan. Mode campuran juga menampilkan Katakana. Kanji dicari di kamus lokal.</p>
         </div>
         <div class="writing-options" role="radiogroup" aria-label="Jenis latihan menulis">
           <label class="writing-option is-selected" id="writingHiraganaOption">
@@ -92,10 +94,10 @@
           <label class="writing-option" id="writingMixedOption">
             <input type="radio" name="writingType" value="mixed" />
             <span class="radio-mark" aria-hidden="true"></span>
-            <span><strong>Campuran</strong><small>Hiragana dan Katakana bersama. Kanji otomatis belum tersedia.</small></span>
+            <span><strong>Campuran</strong><small>Hiragana dan Katakana bersama, dengan pencarian Kanji lokal.</small></span>
           </label>
         </div>
-        <div class="info-note"><span aria-hidden="true">i</span><p>Hiragana dan Katakana dikonversi lokal di perangkat ini. Kanji otomatis tidak tersedia.</p></div>
+        <div class="info-note"><span aria-hidden="true">i</span><p>Hiragana, Katakana, dan pencarian Kanji kamus berjalan lokal tanpa API key.</p></div>
         <div class="panel-actions">
           <p class="helper-text">Jenis latihan bisa diubah kapan saja.</p>
           <button class="primary-btn" id="startWritingBtn" type="button">Buka latihan <span aria-hidden="true">→</span></button>
@@ -119,8 +121,10 @@
             <div class="conversion-row"><span>Romaji</span><output id="romajiOutput">—</output></div>
             <div class="conversion-row"><span>Hiragana</span><output id="hiraganaOutput" lang="ja">—</output></div>
             <div class="conversion-row is-hidden" id="katakanaResultRow" hidden><span>Katakana</span><output id="katakanaOutput" lang="ja">—</output></div>
-            <div class="conversion-row"><span>Kanji</span><output id="kanjiOutput" lang="ja">Konversi Kanji otomatis tidak tersedia.</output></div>
+            <div class="conversion-row"><span>Kanji</span><output id="kanjiOutput" lang="ja">Belum tersedia dalam kamus.</output></div>
           </div>
+          <ul class="candidate-list is-hidden" id="kanjiCandidateList" aria-label="Kandidat Kanji" aria-live="polite" hidden></ul>
+          <p class="dictionary-meaning is-hidden" id="kanjiMeaning" hidden></p>
           <button class="hint-btn" id="hintToggleBtn" type="button" aria-expanded="false" aria-controls="hintPanel">Tampilkan petunjuk <span aria-hidden="true">＋</span></button>
           <div class="hint-panel is-hidden" id="hintPanel" hidden>
             <p>Romaji: <strong>watashi wa nihongo o benkyou shiteimasu</strong></p>
@@ -132,7 +136,7 @@
           <p id="writingNotice">Ketik kalimat Romaji untuk melihat Hiragana secara langsung.</p>
           <div class="mini-stats"><span>Dicek <b id="writingChecked">0</b></span><span>Benar <b id="writingCorrect">0</b></span><span>Akurasi <b id="writingAccuracy">0%</b></span></div>
         </div>
-        <div class="panel-actions"><p class="helper-text">Hasil Kanji tidak dibuat-buat; mode lokal hanya mengonversi kana.</p><button class="primary-btn" id="writingCheckBtn" type="button" disabled>Periksa jawaban</button></div>
+        <div class="panel-actions"><p class="helper-text">Kata yang belum ada di kamus tetap ditampilkan sebagai Hiragana.</p><button class="primary-btn" id="writingCheckBtn" type="button" disabled>Periksa jawaban</button></div>
       </section>
 
       <section class="view quiz-view is-hidden" id="quizScreen" aria-labelledby="quizTitle" hidden>

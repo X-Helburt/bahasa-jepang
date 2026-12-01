@@ -1,6 +1,6 @@
 # Belajar Bahasa Jepang
 
-Mode Menulis Kalimat mengubah Romaji menjadi Hiragana dan Katakana secara lokal menggunakan WanaKana. Konversi berjalan di browser dan tidak mengirim teks latihan ke layanan AI.
+Mode Menulis Kalimat mengubah Romaji menjadi Hiragana dan Katakana secara lokal menggunakan WanaKana, lalu mencari Kanji pada kamus kecil di `kanji-dictionary.js`. Pencarian berjalan di browser dan tidak mengirim teks ke layanan luar.
 
 ## Menyiapkan proyek
 
@@ -10,8 +10,6 @@ Mode Menulis Kalimat mengubah Romaji menjadi Hiragana dan Katakana secara lokal 
 4. Buka `index.html` di browser.
 5. Jalankan `npm test` untuk memeriksa konversi lokal.
 
-WanaKana tidak menghasilkan Kanji berdasarkan konteks. Tampilan Kanji otomatis karena itu diberi status tidak tersedia, bukan diisi hasil tebakan. Contoh Kanji pada petunjuk merupakan contoh tetap untuk kalimat latihan.
+Pencarian memprioritaskan kalimat lengkap, lalu mencocokkan kata yang dipisahkan spasi. Kata yang tidak dikenal tetap ditampilkan sebagai Hiragana. Bacaan dengan beberapa arti menampilkan kandidat beserta artinya dan tidak memilih Kanji secara otomatis. Kamus berisi kosakata dasar dan contoh dari spesifikasi proyek; tidak ada dataset pihak ketiga yang diimpor.
 
-## Batasan Gemini API
-
-Fitur Gemini tidak disertakan. Ketentuan Gemini API mensyaratkan pengguna API berusia minimal 18 tahun dan melarang pemakaian API pada aplikasi yang ditujukan atau mungkin diakses oleh pengguna di bawah 18 tahun. Lihat [ketentuan resmi Gemini API](https://ai.google.dev/gemini-api/terms).
+WanaKana menangani konversi kana, sedangkan Kanji hanya ditampilkan jika cocok dengan entri lokal. Kamus belum menebak konjugasi atau memecah kata tanpa spasi.

@@ -288,19 +288,52 @@ function updateLocalWritingPreview() {
 
   try {
     const converted = JapaneseWriting.convertRomaji(romaji);
-    $("hiraganaOutput").textContent = converted.hiragana || "—";
+    const kanjiResult = KanjiLookup.convert(romaji, converted.hiragana);
+    $("hiraganaOutput").textContent = kanjiResult.hiragana || converted.hiragana || "—";
     $("katakanaOutput").textContent = converted.katakana || "—";
+    $("kanjiOutput").textContent = kanjiResult.kanji || "Belum tersedia dalam kamus.";
+    $("kanjiOutput").classList.toggle("is-unavailable", kanjiResult.status === "unavailable");
+    $("kanjiMeaning").textContent = kanjiResult.meaning
+      ? `Arti: ${kanjiResult.meaning}`
+      : kanjiResult.status === "partial"
+        ? "Kata yang belum ada di kamus tetap ditampilkan sebagai Hiragana."
+        : kanjiResult.status === "ambiguous"
+          ? "Pilih kandidat yang sesuai dengan konteks."
+          : "";
+    $("kanjiMeaning").hidden = !$("kanjiMeaning").textContent;
+    $("kanjiMeaning").classList.toggle("is-hidden", !$("kanjiMeaning").textContent);
+    renderKanjiCandidates(kanjiResult.candidates);
     $("writingNotice").textContent = converted.isIncomplete
       ? "Teruskan mengetik; bagian akhir masih berupa Romaji."
-      : "Konversi kana berjalan secara lokal di perangkat ini.";
+      : "Hiragana, Katakana, dan pencarian Kanji berjalan lokal di perangkat ini.";
     $("writingNotice").className = converted.isIncomplete ? "writing-status is-pending" : "writing-status";
   } catch {
     $("hiraganaOutput").textContent = "Konverter lokal belum siap.";
     $("katakanaOutput").textContent = "Konverter lokal belum siap.";
+    $("kanjiOutput").textContent = "Kamus lokal belum siap.";
+    $("kanjiCandidateList").replaceChildren();
     $("writingNotice").textContent = "Jalankan npm install di folder proyek untuk memasang WanaKana.";
     $("writingNotice").className = "writing-status is-error";
     $("writingCheckBtn").disabled = true;
   }
+}
+
+function renderKanjiCandidates(candidates) {
+  const list = $("kanjiCandidateList");
+  list.replaceChildren();
+  list.hidden = candidates.length === 0;
+  list.classList.toggle("is-hidden", candidates.length === 0);
+  candidates.forEach((candidate) => {
+    const item = document.createElement("li");
+    const reading = document.createElement("span");
+    const kanji = document.createElement("strong");
+    const meaning = document.createElement("small");
+    reading.textContent = candidate.reading;
+    kanji.textContent = candidate.kanji;
+    meaning.textContent = candidate.meaning;
+    item.append(reading, kanji, meaning);
+    list.append(item);
+  });
 }
 
 function checkWritingAnswer() {

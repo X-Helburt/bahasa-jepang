@@ -2,7 +2,7 @@
   if (typeof module === "object" && module.exports) {
     module.exports = factory;
   } else {
-    root.JapaneseWriting = factory;
+    root.JapaneseWriting = factory(root.wanakana);
   }
 })(typeof globalThis === "undefined" ? this : globalThis, function createWritingConverter(library) {
   function getLibrary(providedLibrary) {
